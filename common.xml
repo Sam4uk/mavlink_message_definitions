@@ -1768,9 +1768,19 @@
         <param index="1" label="Standard Mode" enum="MAV_STANDARD_MODE">The mode to set.</param>
       </entry>
       <entry value="300" name="MAV_CMD_MISSION_START" command="true">
-        <description>start running a mission</description>
-        <param index="1" label="First Item" minValue="0" increment="1">first_item: the first mission item to run</param>
-        <param index="2" label="Last Item" minValue="0" increment="1">last_item:  the last mission item to run (after this item is run, the mission ends)</param>
+        <description>Start running a mission plan.
+        The autopilot should switch to its mission mode and run the mission.
+        By default the mission resumes from the current mission item (as reported in MISSION_CURRENT).
+        An autopilot may instead restart from the first item if the mission has already completed, or if it is configured to always restart.
+        Jump counters (MAV_CMD_DO_JUMP) are reset when the mission restarts from the first item, but not when it resumes.
+        This command must not arm the vehicle (arming is to be done using MAV_CMD_COMPONENT_ARM_DISARM).
+        If the vehicle is disarmed, the autopilot may switch to mission mode so that the mission runs once it is armed, or it may NACK with MAV_RESULT_TEMPORARILY_REJECTED.
+        If the mission is already running, the command should be ACKed and have no effect (use MAV_CMD_DO_SET_MISSION_CURRENT to change the current item).
+        The command must be NACKed with an appropriate result if it cannot be executed as specified, and no changes (such as switching mode or setting the current mission item) may be made.
+        It should be NACKed with MAV_RESULT_FAILED if no mission is present, or MAV_RESULT_DENIED if a param has a non-zero value that the autopilot does not support or that is not valid for the current mission.
+        The default value of both params is 0 (do the default behaviour). Support for any other value is optional.</description>
+        <param index="1" label="First Item" minValue="-1" increment="1">The first mission item to run. 0: default (resume from the current mission item). -1: restart from the first item of the mission. Otherwise the sequence number of the first item to run, which must be in the mission.</param>
+        <param index="2" label="Last Item" minValue="0" increment="1">The last mission item to run (after this item is run, the mission ends). 0: default (run to the end of the mission). Otherwise the sequence number of the last item to run, which must be in the mission and not before the first item.</param>
       </entry>
       <entry value="310" name="MAV_CMD_ACTUATOR_TEST" command="true">
         <description>Actuator testing command. This is similar to MAV_CMD_DO_MOTOR_TEST but operates on the level of output functions, i.e. it is possible to test Motor1 independent from which output it is configured on. Autopilots must NACK this command with MAV_RESULT_TEMPORARILY_REJECTED while armed.</description>
@@ -4360,6 +4370,7 @@
       </entry>
     </enum>
     <enum name="TUNE_FORMAT" bitmask="true">
+      <deprecated since="2026-12" replaced_by="PLAY_TUNE">Only used by deprecated messages: PLAY_TUNE_V2 and SUPPORTED_TUNES.</deprecated>
       <description>Tune formats (used for vehicle buzzer/tone generation).</description>
       <entry value="1" name="TUNE_FORMAT_QBASIC1_1">
         <description>Format is MAVLink QBasic 1.1 PLAY: https://mavlink.io/en/services/tune.html#mavlink_qbasic_play.</description>
@@ -5621,7 +5632,7 @@
       <field type="uint8_t" name="estimator_type" enum="MAV_ESTIMATOR_TYPE">Class id of the estimator this estimate originated from.</field>
       <field type="int32_t" name="lat" units="degE7">Latitude</field>
       <field type="int32_t" name="lon" units="degE7">Longitude</field>
-      <field type="int32_t" name="alt" units="mm">Altitude in meters above MSL</field>
+      <field type="int32_t" name="alt" units="mm">Altitude above MSL</field>
       <field type="int32_t" name="relative_alt" units="mm">Altitude above ground</field>
       <field type="float" name="vx" units="m/s">Ground X Speed (Latitude)</field>
       <field type="float" name="vy" units="m/s">Ground Y Speed (Longitude)</field>
@@ -6903,7 +6914,6 @@
       <field type="uint8_t" name="state" display="bitmask">Bitmap for state of buttons.</field>
     </message>
     <message id="258" name="PLAY_TUNE">
-      <superseded since="2019-10" replaced_by="PLAY_TUNE_V2">New version explicitly defines format. More interoperable.</superseded>
       <description>Control vehicle tone generation (buzzer). The tune format is MAVLink QBasic 1.1 PLAY: https://mavlink.io/en/services/tune.html#mavlink_qbasic_play.</description>
       <field type="uint8_t" name="target_system">System ID</field>
       <field type="uint8_t" name="target_component">Component ID</field>
@@ -7817,13 +7827,15 @@
       <field type="char[100]" name="uri">MAVLink FTP URI for the general metadata file (COMP_METADATA_TYPE_GENERAL), which may be compressed with xz. The file contains general component metadata, and may contain URI links for additional metadata (see COMP_METADATA_TYPE). The information is static from boot, and may be generated at compile time. The string needs to be zero terminated.</field>
     </message>
     <message id="400" name="PLAY_TUNE_V2">
-      <description>Play vehicle tone/tune (buzzer). Supported tunes can be determined using SUPPORTED_TUNES. Supersedes message PLAY_TUNE. The tune microservice is documented at https://mavlink.io/en/services/tune.html</description>
+      <deprecated since="2026-12" replaced_by="PLAY_TUNE">PLAY_TUNE now has a standard tune format, so the main justification for PLAY_TUNE_V2 is no longer valid.</deprecated>
+      <description>Play vehicle tone/tune (buzzer). Supported tunes can be determined using SUPPORTED_TUNES. The tune microservice is documented at https://mavlink.io/en/services/tune.html</description>
       <field type="uint8_t" name="target_system">System ID</field>
       <field type="uint8_t" name="target_component">Component ID</field>
       <field type="uint32_t" name="format" enum="TUNE_FORMAT">Tune format</field>
       <field type="char[248]" name="tune">Tune definition as a NULL-terminated string.</field>
     </message>
     <message id="401" name="SUPPORTED_TUNES">
+      <deprecated since="2026-12" replaced_by="PLAY_TUNE">Only used by the deprecated message PLAY_TUNE_V2.</deprecated>
       <description>Tune formats supported by vehicle, i.e. via PLAY_TUNE_V2. This should be emitted as response to MAV_CMD_REQUEST_MESSAGE.</description>
       <field type="uint8_t" name="target_system">System ID</field>
       <field type="uint8_t" name="target_component">Component ID</field>
